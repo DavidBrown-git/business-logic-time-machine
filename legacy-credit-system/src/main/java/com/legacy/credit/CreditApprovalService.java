@@ -29,7 +29,8 @@ public class CreditApprovalService {
     private static final String DB_PASS = "password123";
     
     // Hard-coded business rules (BAD PRACTICE)
-    private static final int MIN_CREDIT_SCORE = 700;
+    // MODIFIED: Changed from 700 to 680 to expand market reach
+    private static final int MIN_CREDIT_SCORE = 680;
     private static final double MIN_INCOME = 30000.0;
     private static final double MAX_DEBT_TO_INCOME_RATIO = 0.43;
     private static final int MIN_EMPLOYMENT_MONTHS = 24;
@@ -191,6 +192,9 @@ public class CreditApprovalService {
             baseRate += 0.0;
         } else if (creditScore >= 700) {
             baseRate += 0.25;
+        } else if (creditScore >= 680) {
+            // NEW: Higher rate for new 680-699 segment to offset risk
+            baseRate += 0.50;
         }
         
         // LTV adjustments

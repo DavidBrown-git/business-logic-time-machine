@@ -30,8 +30,11 @@ public class RiskCalculator {
             riskScore += 40;
         } else if (creditScore < 650) {
             riskScore += 30;
+        } else if (creditScore < 680) {
+            // NEW: Adjusted for new minimum threshold
+            riskScore += 22;
         } else if (creditScore < 700) {
-            riskScore += 20;
+            riskScore += 18;
         } else if (creditScore < 750) {
             riskScore += 10;
         } else if (creditScore < 800) {

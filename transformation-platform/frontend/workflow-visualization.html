@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workflow Visualization - CodeTransform</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        :root {
+            --accent-purple: #6366f1;
+            --accent-blue: #3b82f6;
+            --accent-green: #10b981;
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-600: #4b5563;
+            --gray-900: #111827;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            --radius-md: 0.5rem;
+            --radius-lg: 0.75rem;
+            --radius-xl: 1rem;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--gray-50);
+            color: var(--gray-900);
+            line-height: 1.6;
+        }
+        
+        /* Header */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 64px;
+            background: white;
+            border-bottom: 1px solid var(--gray-200);
+            z-index: 1000;
+            box-shadow: var(--shadow-sm);
+        }
+        
+        .header-content {
+            max-width: 1280px;
+            margin: 0 auto;
+            height: 100%;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--gray-900);
+            text-decoration: none;
+        }
+        
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue));
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+        
+        .nav-links {
+            display: flex;
+            gap: 32px;
+            align-items: center;
+        }
+        
+        .nav-link {
+            color: var(--gray-600);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: color 150ms ease;
+        }
+        
+        .nav-link:hover {
+            color: var(--gray-900);
+        }
+        
+        /* Main Content */
+        .main {
+            padding-top: 96px;
+            padding-bottom: 64px;
+            max-width: 1280px;
+            margin: 0 auto;
+            padding-left: 24px;
+            padding-right: 24px;
+        }
+        
+        /* Page Header */
+        .page-header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+        
+        .page-title {
+            font-size: 48px;
+            font-weight: 800;
+            margin-bottom: 12px;
+            color: var(--gray-900);
+        }
+        
+        .page-subtitle {
+            font-size: 18px;
+            color: var(--gray-600);
+        }
+        
+        /* Breadcrumb */
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 32px;
+            font-size: 14px;
+            color: var(--gray-600);
+        }
+        
+        .breadcrumb a {
+            color: var(--accent-purple);
+            text-decoration: none;
+            transition: color 150ms ease;
+        }
+        
+        .breadcrumb a:hover {
+            color: var(--accent-blue);
+        }
+        
+        /* Sidebar */
+        .layout {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            gap: 32px;
+        }
+        
+        .sidebar {
+            background: white;
+            border-radius: var(--radius-xl);
+            padding: 24px;
+            border: 1px solid var(--gray-200);
+            box-shadow: var(--shadow-sm);
+            height: fit-content;
+            position: sticky;
+            top: 96px;
+        }
+        
+        .sidebar-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--gray-900);
+            margin-bottom: 16px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .sidebar-nav {
+            list-style: none;
+        }
+        
+        .sidebar-item {
+            margin-bottom: 4px;
+        }
+        
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: var(--radius-md);
+            color: var(--gray-600);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 150ms ease;
+        }
+        
+        .sidebar-link:hover {
+            background: var(--gray-50);
+            color: var(--gray-900);
+        }
+        
+        .sidebar-link.active {
+            background: #f5f3ff;
+            color: var(--accent-purple);
+        }
+        
+        .sidebar-icon {
+            width: 20px;
+            text-align: center;
+        }
+        
+        /* Content */
+        .content {
+            background: white;
+            border-radius: var(--radius-xl);
+            padding: 40px;
+            border: 1px solid var(--gray-200);
+            box-shadow: var(--shadow-sm);
+        }
+        
+        .content-title {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            color: var(--gray-900);
+        }
+        
+        /* Diagram Container */
+        .diagram-container {
+            background: var(--gray-50);
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            border: 1px solid var(--gray-200);
+            margin-bottom: 32px;
+            overflow-x: auto;
+        }
+        
+        .mermaid {
+            display: flex;
+            justify-content: center;
+        }
+        
+        /* Info Cards */
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+        
+        .info-card {
+            background: var(--gray-50);
+            padding: 20px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--gray-200);
+        }
+        
+        .info-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--gray-600);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+        
+        .info-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--gray-900);
+        }
+        
+        /* Rules List */
+        .rules-list {
+            list-style: none;
+        }
+        
+        .rule-item {
+            background: var(--gray-50);
+            padding: 20px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--gray-200);
+            margin-bottom: 16px;
+        }
+        
+        .rule-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        
+        .rule-id {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent-purple);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .rule-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .rule-desc {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--gray-900);
+            margin-bottom: 8px;
+        }
+        
+        .rule-condition {
+            font-family: 'Monaco', 'Courier New', monospace;
+            font-size: 13px;
+            color: var(--accent-purple);
+            background: white;
+            padding: 12px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--gray-200);
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+            
+            .sidebar {
+                position: static;
+            }
+            
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .page-title {
+                font-size: 32px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <a href="index.html" class="logo">
+                <div class="logo-icon">
+                    <i class="fas fa-code"></i>
+                </div>
+                CodeTransform
+            </a>
+            <nav class="nav-links">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="comparison-dashboard.html" class="nav-link">Report</a>
+                <a href="workflow-visualization.html" class="nav-link">Workflow</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main">
+        <!-- Page Header -->
+        <div class="page-header">
+            <h1 class="page-title">Business Logic Workflow</h1>
+            <p class="page-subtitle">Visual representation of credit approval decision flow</p>
+        </div>
+
+        <!-- Breadcrumb -->
+        <div class="breadcrumb">
+            <a href="index.html">Home</a>
+            <i class="fas fa-chevron-right"></i>
+            <a href="#">CreditApprovalSystem</a>
+            <i class="fas fa-chevron-right"></i>
+            <span>Workflow</span>
+        </div>
+
+        <!-- Layout -->
+        <div class="layout">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-title">Navigation</div>
+                <ul class="sidebar-nav">
+                    <li class="sidebar-item">
+                        <a href="#overview" class="sidebar-link active">
+                            <i class="fas fa-chart-network sidebar-icon"></i>
+                            Overview
+                        </a>
+                    </li>
+                    <li class="sidebar-item">
+                        <a href="#decision-flow" class="sidebar-link">
+                            <i class="fas fa-diagram-project sidebar-icon"></i>
+                            Decision Flow
+                        </a>
+                    </li>
+                    <li class="sidebar-item">
+                        <a href="#business-rules" class="sidebar-link">
+                            <i class="fas fa-list-check sidebar-icon"></i>
+                            Business Rules
+                        </a>
+                    </li>
+                    <li class="sidebar-item">
+                        <a href="#data-flow" class="sidebar-link">
+                            <i class="fas fa-arrow-right-arrow-left sidebar-icon"></i>
+                            Data Flow
+                        </a>
+                    </li>
+                </ul>
+            </aside>
+
+            <!-- Content -->
+            <div class="content">
+                <!-- Overview Section -->
+                <section id="overview">
+                    <h2 class="content-title">Workflow Overview</h2>
+                    
+                    <div class="info-grid">
+                        <div class="info-card">
+                            <div class="info-label">Total Rules</div>
+                            <div class="info-value">17</div>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-label">Decision Points</div>
+                            <div class="info-value">8</div>
+                        </div>
+                        <div class="info-card">
+                            <div class="info-label">Complexity</div>
+                            <div class="info-value">Medium</div>
+                        </div>
+                    </div>
+
+                    <div class="diagram-container">
+                        <div class="mermaid">
+graph TD
+    A[Start: Loan Application] --> B{Credit Score Check}
+    B -->|Score >= 680| C{Income Verification}
+    B -->|Score < 680| Z[Reject: Low Credit Score]
+    C -->|Income >= $30,000| D{DTI Ratio Check}
+    C -->|Income < $30,000| Y[Reject: Insufficient Income]
+    D -->|DTI <= 43%| E{Employment Check}
+    D -->|DTI > 43%| X[Reject: High DTI Ratio]
+    E -->|Employed >= 2 years| F[Approve: All Criteria Met]
+    E -->|Employed < 2 years| W[Manual Review Required]
+    
+    style A fill:#e0e7ff,stroke:#6366f1,stroke-width:2px
+    style F fill:#d1fae5,stroke:#10b981,stroke-width:2px
+    style Z fill:#fee2e2,stroke:#ef4444,stroke-width:2px
+    style Y fill:#fee2e2,stroke:#ef4444,stroke-width:2px
+    style X fill:#fee2e2,stroke:#ef4444,stroke-width:2px
+    style W fill:#fef3c7,stroke:#f59e0b,stroke-width:2px
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Business Rules Section -->
+                <section id="business-rules" style="margin-top: 48px;">
+                    <h2 class="content-title">Extracted Business Rules</h2>
+                    
+                    <ul class="rules-list">
+                        <li class="rule-item">
+                            <div class="rule-header">
+                                <span class="rule-id">Rule 1</span>
+                                <span class="rule-badge">Active</span>
+                            </div>
+                            <div class="rule-desc">Credit score must be at least 680</div>
+                            <div class="rule-condition">creditScore >= 680</div>
+                        </li>
+
+                        <li class="rule-item">
+                            <div class="rule-header">
+                                <span class="rule-id">Rule 2</span>
+                                <span class="rule-badge">Active</span>
+                            </div>
+                            <div class="rule-desc">Annual income must be at least $30,000</div>
+                            <div class="rule-condition">annualIncome >= 30000</div>
+                        </li>
+
+                        <li class="rule-item">
+                            <div class="rule-header">
+                                <span class="rule-id">Rule 3</span>
+                                <span class="rule-badge">Active</span>
+                            </div>
+                            <div class="rule-desc">Debt-to-income ratio must not exceed 43%</div>
+                            <div class="rule-condition">dtiRatio <= 0.43</div>
+                        </li>
+
+                        <li class="rule-item">
+                            <div class="rule-header">
+                                <span class="rule-id">Rule 4</span>
+                                <span class="rule-badge">Active</span>
+                            </div>
+                            <div class="rule-desc">Employment history must be at least 2 years</div>
+                            <div class="rule-condition">employmentYears >= 2</div>
+                        </li>
+
+                        <li class="rule-item">
+                            <div class="rule-header">
+                                <span class="rule-id">Rule 5</span>
+                                <span class="rule-badge">Active</span>
+                            </div>
+                            <div class="rule-desc">No recent bankruptcies (within 7 years)</div>
+                            <div class="rule-condition">bankruptcyYears > 7 || bankruptcyYears == 0</div>
+                        </li>
+                    </ul>
+                </section>
+
+                <!-- Data Flow Section -->
+                <section id="data-flow" style="margin-top: 48px;">
+                    <h2 class="content-title">Data Flow Diagram</h2>
+                    
+                    <div class="diagram-container">
+                        <div class="mermaid">
+sequenceDiagram
+    participant Client
+    participant API
+    participant Service
+    participant Rules
+    participant DB
+    
+    Client->>API: POST /api/credit/approve
+    API->>Service: evaluateApplication(app)
+    Service->>Rules: checkCreditScore(score)
+    Rules-->>Service: PASS/FAIL
+    Service->>Rules: checkIncome(income)
+    Rules-->>Service: PASS/FAIL
+    Service->>Rules: checkDTI(ratio)
+    Rules-->>Service: PASS/FAIL
+    Service->>DB: saveDecision(result)
+    DB-->>Service: Saved
+    Service-->>API: ApprovalDecision
+    API-->>Client: 200 OK + Decision
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Initialize Mermaid
+        mermaid.initialize({ 
+            startOnLoad: true,
+            theme: 'default',
+            themeVariables: {
+                primaryColor: '#e0e7ff',
+                primaryTextColor: '#1e293b',
+                primaryBorderColor: '#6366f1',
+                lineColor: '#94a3b8',
+                secondaryColor: '#f1f5f9',
+                tertiaryColor: '#fef3c7'
+            }
+        });
+
+        // Smooth scroll for sidebar links
+        document.querySelectorAll('.sidebar-link').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                
+                // Remove active class from all links
+                document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+                
+                // Add active class to clicked link
+                this.classList.add('active');
+                
+                // Scroll to section
+                const targetId = this.getAttribute('href').substring(1);
+                const targetSection = document.getElementById(targetId);
+                if (targetSection) {
+                    targetSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+
+        // Update active link on scroll
+        window.addEventListener('scroll', () => {
+            const sections = document.querySelectorAll('section[id]');
+            const scrollPosition = window.scrollY + 150;
+
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                const sectionHeight = section.offsetHeight;
+                const sectionId = section.getAttribute('id');
+
+                if (scrollPosition >= sectionTop && scrollPosition < sectionTop + sectionHeight) {
+                    document.querySelectorAll('.sidebar-link').forEach(link => {
+                        link.classList.remove('active');
+                        if (link.getAttribute('href') === `#${sectionId}`) {
+                            link.classList.add('active');
+                        }
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

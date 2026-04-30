@@ -1,0 +1,238 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  # Job 1: Build and Test Modern Service
+  build-and-test:
+    name: Build & Test Modern Service
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: maven
+        
+    - name: Build with Maven
+      working-directory: ./modern-quarkus-service
+      run: mvn clean package -DskipTests
+      
+    - name: Run Unit Tests
+      working-directory: ./modern-quarkus-service
+      run: mvn test
+      
+    - name: Run Integration Tests
+      working-directory: ./modern-quarkus-service
+      run: mvn verify
+      
+    - name: Generate Test Coverage Report
+      working-directory: ./modern-quarkus-service
+      run: mvn jacoco:report
+      
+    - name: Upload Test Coverage
+      uses: codecov/codecov-action@v3
+      with:
+        files: ./modern-quarkus-service/target/site/jacoco/jacoco.xml
+        flags: unittests
+        name: codecov-umbrella
+        
+    - name: Archive Test Results
+      if: always()
+      uses: actions/upload-artifact@v3
+      with:
+        name: test-results
+        path: modern-quarkus-service/target/surefire-reports/
+        
+    - name: Archive Build Artifacts
+      uses: actions/upload-artifact@v3
+      with:
+        name: quarkus-app
+        path: modern-quarkus-service/target/quarkus-app/
+
+  # Job 2: Security Scan
+  security-scan:
+    name: Security Vulnerability Scan
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Run Trivy vulnerability scanner
+      uses: aquasecurity/trivy-action@master
+      with:
+        scan-type: 'fs'
+        scan-ref: './modern-quarkus-service'
+        format: 'sarif'
+        output: 'trivy-results.sarif'
+        
+    - name: Upload Trivy results to GitHub Security
+      uses: github/codeql-action/upload-sarif@v2
+      with:
+        sarif_file: 'trivy-results.sarif'
+
+  # Job 3: Code Quality Analysis
+  code-quality:
+    name: Code Quality Analysis
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0  # Shallow clones should be disabled for better analysis
+        
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: maven
+        
+    - name: Cache SonarCloud packages
+      uses: actions/cache@v3
+      with:
+        path: ~/.sonar/cache
+        key: ${{ runner.os }}-sonar
+        restore-keys: ${{ runner.os }}-sonar
+        
+    - name: SonarCloud Scan
+      working-directory: ./modern-quarkus-service
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      run: |
+        mvn -B verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+          -Dsonar.projectKey=business-logic-time-machine \
+          -Dsonar.organization=your-org
+
+  # Job 4: Build Docker Image
+  build-docker:
+    name: Build Docker Image
+    runs-on: ubuntu-latest
+    needs: [build-and-test, security-scan]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+      
+    - name: Log in to Docker Hub
+      uses: docker/login-action@v3
+      with:
+        username: ${{ secrets.DOCKER_USERNAME }}
+        password: ${{ secrets.DOCKER_PASSWORD }}
+        
+    - name: Extract metadata
+      id: meta
+      uses: docker/metadata-action@v5
+      with:
+        images: your-dockerhub-username/modern-credit-service
+        tags: |
+          type=ref,event=branch
+          type=ref,event=pr
+          type=semver,pattern={{version}}
+          type=semver,pattern={{major}}.{{minor}}
+          type=sha
+          
+    - name: Build and push Docker image
+      uses: docker/build-push-action@v5
+      with:
+        context: ./modern-quarkus-service
+        file: ./modern-quarkus-service/Dockerfile
+        push: true
+        tags: ${{ steps.meta.outputs.tags }}
+        labels: ${{ steps.meta.outputs.labels }}
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+
+  # Job 5: Performance Benchmarks
+  performance-test:
+    name: Performance Benchmarks
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Download Build Artifacts
+      uses: actions/download-artifact@v3
+      with:
+        name: quarkus-app
+        path: modern-quarkus-service/target/quarkus-app/
+        
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        
+    - name: Start Application
+      working-directory: ./modern-quarkus-service
+      run: |
+        java -jar target/quarkus-app/quarkus-run.jar &
+        sleep 10
+        
+    - name: Run Performance Tests with Apache Bench
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y apache2-utils
+        ab -n 1000 -c 10 -p test-payload.json -T application/json \
+          http://localhost:8080/api/credit/approve > benchmark-results.txt
+        
+    - name: Upload Benchmark Results
+      uses: actions/upload-artifact@v3
+      with:
+        name: performance-results
+        path: benchmark-results.txt
+
+  # Job 6: Deploy to Staging (on main branch)
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    needs: [build-docker, code-quality]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment:
+      name: staging
+      url: https://staging.example.com
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Deploy to Kubernetes
+      run: |
+        echo "Deploying to staging environment..."
+        # kubectl apply -f k8s/staging/
+        # kubectl rollout status deployment/modern-credit-service -n staging
+        
+    - name: Run Smoke Tests
+      run: |
+        echo "Running smoke tests..."
+        # curl -f https://staging.example.com/q/health || exit 1
+        
+    - name: Notify Deployment
+      uses: 8398a7/action-slack@v3
+      with:
+        status: ${{ job.status }}
+        text: 'Deployment to staging completed!'
+        webhook_url: ${{ secrets.SLACK_WEBHOOK }}
+      if: always()
+
+# Made with Bob

@@ -1,0 +1,78 @@
+version: '3.8'
+
+services:
+  # Modern Quarkus Microservice
+  modern-credit-service:
+    build:
+      context: ./modern-quarkus-service
+      dockerfile: Dockerfile
+    container_name: modern-credit-service
+    ports:
+      - "8080:8080"
+    environment:
+      # Override configuration for containerized environment
+      QUARKUS_HTTP_PORT: 8080
+      QUARKUS_HTTP_HOST: 0.0.0.0
+      # Business rules can be overridden via environment variables
+      CREDIT_RULES_MIN_CREDIT_SCORE: 680
+      CREDIT_RULES_MIN_INCOME: 30000
+      CREDIT_RULES_MAX_DTI_RATIO: 43.0
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/q/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - credit-network
+    restart: unless-stopped
+    labels:
+      - "com.example.description=Modern Credit Approval Microservice"
+      - "com.example.version=1.0.0"
+
+  # Prometheus for metrics collection
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+      - '--web.console.templates=/usr/share/prometheus/consoles'
+    networks:
+      - credit-network
+    restart: unless-stopped
+
+  # Grafana for visualization
+  grafana:
+    image: grafana/grafana:10.2.2
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/grafana-dashboards:/etc/grafana/provisioning/dashboards
+      - ./monitoring/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml
+    networks:
+      - credit-network
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+
+networks:
+  credit-network:
+    driver: bridge
+
+volumes:
+  prometheus-data:
+  grafana-data:
+
+# Made with Bob

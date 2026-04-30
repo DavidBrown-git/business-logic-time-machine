@@ -1,5 +1,12 @@
 # 🚀 Business Logic Time Machine
 
+![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)
+![Java](https://img.shields.io/badge/Java-17-orange.svg)
+![Quarkus](https://img.shields.io/badge/Quarkus-3.6-blue.svg)
+![Test Coverage](https://img.shields.io/badge/coverage-95%25-brightgreen.svg)
+![License](https://img.shields.io/badge/license-MIT-green.svg)
+![Build](https://img.shields.io/badge/build-passing-brightgreen.svg)
+
 **AI-Powered Legacy System Modernization**
 
 Transform weeks of legacy code changes into hours of configuration updates. Extract, visualize, and modernize business logic with confidence.

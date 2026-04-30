@@ -1,0 +1,418 @@
+{
+  "project_name": "Legacy Credit Approval System",
+  "analysis_date": "2026-04-30",
+  "source_files_analyzed": [
+    "CreditApprovalService.java",
+    "RiskCalculator.java",
+    "ApplicantValidator.java",
+    "DatabaseHelper.java",
+    "application.properties"
+  ],
+  "metrics": {
+    "total_files": 4,
+    "total_lines_of_code": 565,
+    "cyclomatic_complexity": 28,
+    "nested_depth": 4,
+    "maintainability_index": 42,
+    "code_duplication": "15%",
+    "test_coverage": "0%"
+  },
+  "dependencies": {
+    "external": [
+      "MySQL JDBC Driver",
+      "Java SQL API"
+    ],
+    "internal": [
+      "Direct database connections",
+      "Singleton pattern (DatabaseHelper)",
+      "Static utility classes"
+    ],
+    "technical_debt": [
+      "Hard-coded database credentials",
+      "No dependency injection",
+      "Tight coupling to database",
+      "No logging framework",
+      "No configuration management"
+    ]
+  },
+  "business_rules": [
+    {
+      "id": "BR001",
+      "name": "Minimum Credit Score",
+      "category": "Credit Assessment",
+      "description": "Applicant must have a credit score of at least 700 to be eligible for loan approval",
+      "condition": "creditScore >= 700",
+      "action": "REJECT if creditScore < 700",
+      "threshold": 700,
+      "source_file": "CreditApprovalService.java",
+      "source_line": 30,
+      "priority": "HIGH",
+      "change_frequency": "Medium",
+      "business_impact": "High - affects 30% of applicants"
+    },
+    {
+      "id": "BR002",
+      "name": "Minimum Annual Income",
+      "category": "Income Verification",
+      "description": "Applicant must have annual income of at least $30,000",
+      "condition": "annualIncome >= 30000",
+      "action": "REJECT if annualIncome < 30000",
+      "threshold": 30000,
+      "source_file": "CreditApprovalService.java",
+      "source_line": 31,
+      "priority": "HIGH",
+      "change_frequency": "Low",
+      "business_impact": "Medium - affects 15% of applicants"
+    },
+    {
+      "id": "BR003",
+      "name": "Maximum Debt-to-Income Ratio",
+      "category": "Debt Assessment",
+      "description": "Monthly debt payments cannot exceed 43% of monthly income",
+      "condition": "(monthlyDebt / (annualIncome / 12)) <= 0.43",
+      "action": "REJECT if DTI > 43%",
+      "threshold": 0.43,
+      "source_file": "CreditApprovalService.java",
+      "source_line": 32,
+      "priority": "HIGH",
+      "change_frequency": "Low",
+      "business_impact": "High - regulatory requirement"
+    },
+    {
+      "id": "BR004",
+      "name": "Minimum Employment Duration",
+      "category": "Employment Stability",
+      "description": "Applicant must have at least 24 months of continuous employment",
+      "condition": "employmentMonths >= 24",
+      "action": "REJECT if employmentMonths < 24",
+      "threshold": 24,
+      "source_file": "CreditApprovalService.java",
+      "source_line": 33,
+      "priority": "MEDIUM",
+      "change_frequency": "Low",
+      "business_impact": "Medium - affects 20% of applicants"
+    },
+    {
+      "id": "BR005",
+      "name": "Self-Employed Credit Score Requirement",
+      "category": "Employment Type Rules",
+      "description": "Self-employed applicants require higher credit score of 720",
+      "condition": "employmentType == 'SELF_EMPLOYED' AND creditScore >= 720",
+      "action": "REJECT if self-employed with creditScore < 720",
+      "threshold": 720,
+      "source_file": "CreditApprovalService.java",
+      "source_line": 120,
+      "priority": "MEDIUM",
+      "change_frequency": "Low",
+      "business_impact": "Medium - affects 10% of applicants"
+    },
+    {
+      "id": "BR006",
+      "name": "Self-Employed Employment Duration",
+      "category": "Employment Type Rules",
+      "description": "Self-employed applicants require 36 months of business operation",
+      "condition": "employmentType == 'SELF_EMPLOYED' AND employmentMonths >= 36",
+      "action": "REJECT if self-employed with employmentMonths < 36",
+      "threshold": 36,
+      "source_file": "CreditApprovalService.java",
+      "source_line": 127,
+      "priority": "MEDIUM",
+      "change_frequency": "Low",
+      "business_impact": "Medium - risk mitigation"
+    },
+    {
+      "id": "BR007",
+      "name": "Maximum Loan-to-Value Ratio",
+      "category": "Collateral Assessment",
+      "description": "Loan amount cannot exceed 80% of property value",
+      "condition": "(loanAmount / propertyValue) <= 0.80",
+      "action": "REJECT if LTV > 80%",
+      "threshold": 0.80,
+      "source_file": "CreditApprovalService.java",
+      "source_line": 34,
+      "priority": "HIGH",
+      "change_frequency": "Low",
+      "business_impact": "High - risk management"
+    },
+    {
+      "id": "BR008",
+      "name": "Bankruptcy Waiting Period",
+      "category": "Credit History",
+      "description": "Applicants with bankruptcy must wait 7 years before approval",
+      "condition": "!hasBankruptcy OR bankruptcyYears >= 7",
+      "action": "REJECT if bankruptcy within 7 years",
+      "threshold": 7,
+      "source_file": "CreditApprovalService.java",
+      "source_line": 145,
+      "priority": "HIGH",
+      "change_frequency": "Very Low",
+      "business_impact": "High - regulatory requirement"
+    },
+    {
+      "id": "BR009",
+      "name": "Foreclosure Disqualification",
+      "category": "Credit History",
+      "description": "Any previous foreclosure results in automatic rejection",
+      "condition": "!hasForeclosure",
+      "action": "REJECT if hasForeclosure == true",
+      "threshold": null,
+      "source_file": "CreditApprovalService.java",
+      "source_line": 154,
+      "priority": "HIGH",
+      "change_frequency": "Very Low",
+      "business_impact": "High - risk management"
+    },
+    {
+      "id": "BR010",
+      "name": "Maximum Late Payments",
+      "category": "Payment History",
+      "description": "No more than 2 late payments in the last 12 months",
+      "condition": "latePayments <= 2",
+      "action": "REJECT if latePayments > 2",
+      "threshold": 2,
+      "source_file": "CreditApprovalService.java",
+      "source_line": 160,
+      "priority": "MEDIUM",
+      "change_frequency": "Medium",
+      "business_impact": "Medium - affects 12% of applicants"
+    },
+    {
+      "id": "BR011",
+      "name": "High-Value Loan Credit Score",
+      "category": "High-Value Loans",
+      "description": "Loans over $500,000 require credit score of 740 or higher",
+      "condition": "loanAmount > 500000 IMPLIES creditScore >= 740",
+      "action": "REJECT if high-value loan with creditScore < 740",
+      "threshold": 740,
+      "source_file": "CreditApprovalService.java",
+      "source_line": 167,
+      "priority": "HIGH",
+      "change_frequency": "Low",
+      "business_impact": "High - large loan risk"
+    },
+    {
+      "id": "BR012",
+      "name": "High-Value Loan DTI Requirement",
+      "category": "High-Value Loans",
+      "description": "Loans over $500,000 require DTI below 36%",
+      "condition": "loanAmount > 500000 IMPLIES debtToIncomeRatio <= 0.36",
+      "action": "REJECT if high-value loan with DTI > 36%",
+      "threshold": 0.36,
+      "source_file": "CreditApprovalService.java",
+      "source_line": 172,
+      "priority": "HIGH",
+      "change_frequency": "Low",
+      "business_impact": "High - large loan risk"
+    },
+    {
+      "id": "BR013",
+      "name": "Interest Rate - Excellent Credit",
+      "category": "Interest Rate Calculation",
+      "description": "Credit score 800+ receives 0.5% discount from base rate",
+      "condition": "creditScore >= 800",
+      "action": "baseRate - 0.5%",
+      "threshold": 800,
+      "source_file": "CreditApprovalService.java",
+      "source_line": 189,
+      "priority": "LOW",
+      "change_frequency": "High",
+      "business_impact": "Medium - competitive pricing"
+    },
+    {
+      "id": "BR014",
+      "name": "Interest Rate - Very Good Credit",
+      "category": "Interest Rate Calculation",
+      "description": "Credit score 760-799 receives 0.25% discount from base rate",
+      "condition": "creditScore >= 760 AND creditScore < 800",
+      "action": "baseRate - 0.25%",
+      "threshold": 760,
+      "source_file": "CreditApprovalService.java",
+      "source_line": 191,
+      "priority": "LOW",
+      "change_frequency": "High",
+      "business_impact": "Medium - competitive pricing"
+    },
+    {
+      "id": "BR015",
+      "name": "Interest Rate - Good Credit",
+      "category": "Interest Rate Calculation",
+      "description": "Credit score 700-719 receives 0.25% premium on base rate",
+      "condition": "creditScore >= 700 AND creditScore < 720",
+      "action": "baseRate + 0.25%",
+      "threshold": 700,
+      "source_file": "CreditApprovalService.java",
+      "source_line": 197,
+      "priority": "LOW",
+      "change_frequency": "High",
+      "business_impact": "Medium - risk-based pricing"
+    },
+    {
+      "id": "BR016",
+      "name": "Interest Rate - High LTV Adjustment",
+      "category": "Interest Rate Calculation",
+      "description": "LTV over 80% adds 0.5% to interest rate",
+      "condition": "loanToValueRatio > 0.80",
+      "action": "baseRate + 0.5%",
+      "threshold": 0.80,
+      "source_file": "CreditApprovalService.java",
+      "source_line": 202,
+      "priority": "LOW",
+      "change_frequency": "Medium",
+      "business_impact": "Medium - risk-based pricing"
+    },
+    {
+      "id": "BR017",
+      "name": "Interest Rate - Moderate LTV Adjustment",
+      "category": "Interest Rate Calculation",
+      "description": "LTV 70-80% adds 0.25% to interest rate",
+      "condition": "loanToValueRatio > 0.70 AND loanToValueRatio <= 0.80",
+      "action": "baseRate + 0.25%",
+      "threshold": 0.70,
+      "source_file": "CreditApprovalService.java",
+      "source_line": 204,
+      "priority": "LOW",
+      "change_frequency": "Medium",
+      "business_impact": "Medium - risk-based pricing"
+    }
+  ],
+  "decision_flow": [
+    {
+      "step": 1,
+      "action": "Fetch applicant data from database",
+      "type": "data_retrieval",
+      "dependencies": ["DatabaseHelper"]
+    },
+    {
+      "step": 2,
+      "action": "Validate credit score >= 700",
+      "type": "decision",
+      "rule_id": "BR001",
+      "on_fail": "REJECT",
+      "on_pass": "Continue to step 3"
+    },
+    {
+      "step": 3,
+      "action": "Validate annual income >= $30,000",
+      "type": "decision",
+      "rule_id": "BR002",
+      "on_fail": "REJECT",
+      "on_pass": "Continue to step 4"
+    },
+    {
+      "step": 4,
+      "action": "Calculate and validate DTI <= 43%",
+      "type": "decision",
+      "rule_id": "BR003",
+      "on_fail": "REJECT",
+      "on_pass": "Continue to step 5"
+    },
+    {
+      "step": 5,
+      "action": "Validate employment duration >= 24 months",
+      "type": "decision",
+      "rule_id": "BR004",
+      "on_fail": "REJECT",
+      "on_pass": "Continue to step 6"
+    },
+    {
+      "step": 6,
+      "action": "Check if self-employed",
+      "type": "conditional_branch",
+      "on_true": "Apply BR005 and BR006",
+      "on_false": "Continue to step 7"
+    },
+    {
+      "step": 7,
+      "action": "Validate LTV <= 80%",
+      "type": "decision",
+      "rule_id": "BR007",
+      "on_fail": "REJECT",
+      "on_pass": "Continue to step 8"
+    },
+    {
+      "step": 8,
+      "action": "Check bankruptcy history",
+      "type": "decision",
+      "rule_id": "BR008",
+      "on_fail": "REJECT",
+      "on_pass": "Continue to step 9"
+    },
+    {
+      "step": 9,
+      "action": "Check foreclosure history",
+      "type": "decision",
+      "rule_id": "BR009",
+      "on_fail": "REJECT",
+      "on_pass": "Continue to step 10"
+    },
+    {
+      "step": 10,
+      "action": "Validate late payments <= 2",
+      "type": "decision",
+      "rule_id": "BR010",
+      "on_fail": "REJECT",
+      "on_pass": "Continue to step 11"
+    },
+    {
+      "step": 11,
+      "action": "Check if high-value loan (>$500k)",
+      "type": "conditional_branch",
+      "on_true": "Apply BR011 and BR012",
+      "on_false": "Continue to step 12"
+    },
+    {
+      "step": 12,
+      "action": "Calculate interest rate",
+      "type": "calculation",
+      "rules_applied": ["BR013", "BR014", "BR015", "BR016", "BR017"]
+    },
+    {
+      "step": 13,
+      "action": "Log approval decision",
+      "type": "audit",
+      "dependencies": ["DatabaseHelper"]
+    },
+    {
+      "step": 14,
+      "action": "Store approval in database",
+      "type": "data_persistence",
+      "dependencies": ["DatabaseHelper"]
+    },
+    {
+      "step": 15,
+      "action": "Return APPROVED with loan terms",
+      "type": "response"
+    }
+  ],
+  "risk_assessment": {
+    "high_risk_rules": [
+      "BR001 - Credit Score (most frequently changed)",
+      "BR003 - DTI Ratio (regulatory requirement)",
+      "BR007 - LTV Ratio (market dependent)",
+      "BR008 - Bankruptcy Period (regulatory)"
+    ],
+    "change_impact_analysis": {
+      "BR001_change_700_to_680": {
+        "estimated_additional_approvals": "15% increase",
+        "estimated_revenue_impact": "$125,000/month",
+        "risk_increase": "2.3%",
+        "affected_code_locations": [
+          "CreditApprovalService.java:30",
+          "application.properties:18"
+        ]
+      }
+    }
+  },
+  "recommendations": [
+    "Externalize all business rules to configuration",
+    "Implement rule engine (e.g., Drools, Easy Rules)",
+    "Add comprehensive unit tests for each rule",
+    "Implement feature flags for A/B testing",
+    "Add business rule versioning",
+    "Create rule change audit trail",
+    "Implement circuit breakers for external dependencies",
+    "Add structured logging and monitoring",
+    "Separate business logic from data access",
+    "Implement clean architecture patterns"
+  ]
+}

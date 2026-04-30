@@ -1,0 +1,113 @@
+# Modern Credit Approval Service Configuration
+# Externalized business rules - can be changed without code deployment
+
+quarkus:
+  application:
+    name: credit-approval-service
+    version: 1.0.0
+  
+  http:
+    port: 8080
+    cors: true
+  
+  # OpenAPI/Swagger Configuration
+  swagger-ui:
+    always-include: true
+    path: /swagger-ui
+  
+  smallrye-openapi:
+    info-title: Credit Approval API
+    info-version: 1.0.0
+    info-description: Modern credit approval service with externalized business rules
+    info-contact-name: Development Team
+  
+  # Logging
+  log:
+    level: INFO
+    category:
+      "com.modern.credit":
+        level: DEBUG
+    console:
+      format: "%d{HH:mm:ss} %-5p [%c{2.}] (%t) %s%e%n"
+
+# Business Rules Configuration (Externalized)
+credit:
+  rules:
+    # Core Approval Rules
+    min-credit-score: 680  # Changed from 700 - demonstrates easy configuration
+    min-annual-income: 30000
+    max-debt-to-income-ratio: 0.43
+    min-employment-months: 24
+    max-loan-to-value-ratio: 0.80
+    
+    # Credit History Rules
+    bankruptcy-waiting-years: 7
+    max-late-payments: 2
+    allow-foreclosure: false
+    
+    # Self-Employed Rules
+    self-employed:
+      min-credit-score: 720
+      min-employment-months: 36
+    
+    # High-Value Loan Rules (>$500k)
+    high-value:
+      threshold: 500000
+      min-credit-score: 740
+      max-debt-to-income-ratio: 0.36
+  
+  # Interest Rate Configuration
+  interest-rate:
+    base-rate: 3.5
+    
+    # Credit Score Adjustments
+    credit-score-tiers:
+      - min-score: 800
+        adjustment: -0.5
+      - min-score: 760
+        adjustment: -0.25
+      - min-score: 720
+        adjustment: 0.0
+      - min-score: 700
+        adjustment: 0.25
+      - min-score: 680
+        adjustment: 0.50  # New tier for expanded market
+    
+    # LTV Adjustments
+    ltv-tiers:
+      - max-ltv: 0.70
+        adjustment: 0.0
+      - max-ltv: 0.80
+        adjustment: 0.25
+      - max-ltv: 1.00
+        adjustment: 0.50
+
+# Feature Flags (for A/B testing and gradual rollout)
+features:
+  new-credit-score-threshold: true  # Enable 680 threshold
+  enhanced-risk-scoring: true
+  real-time-credit-check: false  # Not yet implemented
+
+# Monitoring & Observability
+monitoring:
+  metrics:
+    enabled: true
+    export:
+      prometheus:
+        enabled: true
+  
+  health:
+    enabled: true
+    readiness:
+      enabled: true
+    liveness:
+      enabled: true
+
+# Circuit Breaker Configuration (for external services)
+resilience:
+  credit-bureau:
+    timeout: 5000
+    retry-attempts: 3
+    circuit-breaker-threshold: 5
+
+# Made with Bob
